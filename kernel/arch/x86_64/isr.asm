@@ -62,9 +62,11 @@ ISR_NOERR i
 %assign i i+1
 %endrep
 
+; Vectors 48–255: IDT points at isr0 (safe default). Distinct stubs = Phase 04+.
+
 global isr_common
 isr_common:
-    ; save GPRs (order matches interrupt_frame_t)
+    ; save GPRs (order matches interrupt_frame_t: r15..rax at low addr)
     push rax
     push rbx
     push rcx
@@ -82,13 +84,17 @@ isr_common:
     push r15
 
     mov rdi, rsp              ; arg0 = interrupt_frame_t*
-    ; SysV: 16-byte stack align before CALL
-    mov rax, rsp
-    and rsp, ~0xF
-    push rax                  ; save old rsp
+
+    ; SysV AMD64: at CALL, %rsp must be 16-byte aligned (0 mod 16).
+    ; After CALL, entry has %rsp ≡ 8 (mod 16).
+    ; Wrong pattern: and+push leaves rsp≡8 before call.
+    mov rax, rsp              ; original frame pointer (also in rdi)
+    and rsp, ~0xF             ; align down → 0 mod 16
+    sub rsp, 16               ; 16-byte save slot, still 0 mod 16
+    mov [rsp], rax            ; store old rsp
     cld
     call isr_dispatch
-    pop rsp                   ; restore
+    mov rsp, [rsp]            ; restore pre-align stack (points at r15)
 
     pop r15
     pop r14

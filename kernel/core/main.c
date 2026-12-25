@@ -84,7 +84,7 @@ void kernel_init(void)
     serial_putdec(VECOSHM_VERSION);
     serial_puts(" magic=");
     serial_puthex(VECOSHM_MAGIC_U64);
-    serial_puts("\n");
+    serial_puts(" (\" VECOSHM\" LE)\n");
     vga_puts("  [mm] frames+paging+heap ready\n");
 
     /* Phase 02 — interrupts (needed before PF-based mm tests) */

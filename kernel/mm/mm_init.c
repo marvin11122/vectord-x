@@ -44,14 +44,19 @@ u64 phys_total_bytes(void)
 
 void *phys_alloc(u64 size, u64 align)
 {
-    (void)align;
-    if (size > FRAME_SIZE) {
-        /* multi-frame simple: only single frame for now */
-        if (size > FRAME_SIZE)
-            return NULL;
-    }
+    if (size == 0)
+        return NULL;
+    if (align == 0)
+        align = 8;
+    if (align > FRAME_SIZE || (align & (align - 1)) != 0)
+        return NULL; /* only power-of-two align up to one frame */
+    if (size > FRAME_SIZE)
+        return NULL; /* multi-frame: Phase 04+ */
     u64 f = frame_alloc();
-    return f ? (void *)(uintptr_t)f : NULL;
+    if (!f)
+        return NULL;
+    /* frame base is already 4K-aligned; satisfy smaller align automatically */
+    return (void *)(uintptr_t)f;
 }
 
 /* ── Phase 03 functional tests ───────────────────────────────────── */
@@ -104,13 +109,17 @@ static void test_frames(void)
 
 static void test_reserved(void)
 {
-    serial_puts("[test] reserved frames... ");
+    serial_puts("[test] reserved/unavailable frames... ");
     int r0 = frame_is_reserved(0x1000);
     int r1 = frame_is_reserved(0x100000);
+    /* Typical reserved hole: 0xA0000–0xFFFFF is often type=2; 0xF0000 page */
+    int r_hole = frame_is_reserved(0xF0000);
+    int avail_ok = mm_phys_available(0x200000); /* 2MiB usually available */
     u64 before = frames_free_count();
-    frame_free(0x1000); /* must refuse */
+    frame_free(0x1000);
+    frame_free(0xF0000); /* must refuse if reserved/unavailable */
     u64 after = frames_free_count();
-    if (r0 && r1 && before == after) {
+    if (r0 && r1 && r_hole && avail_ok && before == after) {
         serial_puts("OK\n");
         serial_puts("VECTORD_X_PROOF_RESERVED_PASS\n");
     } else {
