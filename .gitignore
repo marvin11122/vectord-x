@@ -1,0 +1,30 @@
+# Build
+build/
+*.o
+*.elf
+*.iso
+*.img
+*.bin
+
+# Proof runtime noise (keep *.result markers)
+proof/*.ppm
+proof/*.png
+proof/qemu-*.log
+proof/*.sock
+proof/*.pid
+proof/*.bak
+
+# Editor / OS
+.DS_Store
+*~
+*.swp
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+
+# Local env
+.env
+*.local
