@@ -19,9 +19,10 @@ qemu_rc=${PIPESTATUS[0]}
 set -e
 
 pass=0; fail=0
+# Fixed-string match: patterns like "[hb] timer=" must NOT be BRE char-classes
 check() {
   local n="$1" p="$2"
-  if grep -q "$p" "$LOG"; then echo "  PASS  $n"; pass=$((pass+1))
+  if grep -Fq "$p" "$LOG"; then echo "  PASS  $n"; pass=$((pass+1))
   else echo "  FAIL  $n ($p)"; fail=$((fail+1)); fi
 }
 
