@@ -78,23 +78,27 @@ static void test_mmap(void)
 static void test_frames(void)
 {
     serial_puts("[test] frame alloc/free... ");
+    u64 free_before = frames_free_count();
     u64 a = frame_alloc();
     u64 b = frame_alloc();
-    u64 free0 = frames_free_count();
-    if (!a || !b || a == b) {
-        serial_puts("FAIL alloc\n");
+    u64 free_after_alloc = frames_free_count();
+    if (!a || !b || a == b || free_before < 2 ||
+        free_after_alloc != free_before - 2) {
+        serial_puts("FAIL alloc/count\\n");
         return;
     }
     frame_free(a);
     frame_free(b);
-    u64 free1 = frames_free_count();
-    /* double free should refuse (no crash) */
+    u64 free_after_free = frames_free_count();
+    /* Double-free must leave the count unchanged. */
     frame_free(a);
-    if (free1 >= free0) {
-        serial_puts("OK\n");
-        serial_puts("VECTORD_X_PROOF_FRAMES_PASS\n");
+    u64 free_after_double = frames_free_count();
+    if (free_after_free == free_before &&
+        free_after_double == free_before) {
+        serial_puts("OK\\n");
+        serial_puts("VECTORD_X_PROOF_FRAMES_PASS\\n");
     } else {
-        serial_puts("FAIL free count\n");
+        serial_puts("FAIL free-count invariant\\n");
     }
 }
 
@@ -118,23 +122,25 @@ static void test_map_unmap(void)
 {
     serial_puts("[test] map/unmap... ");
     u64 phys = frame_alloc();
-    u64 virt = 0x40000000ULL; /* 1GiB — outside current 2MiB PD coverage? PD only maps 0-1GB via 2MB — 0x40000000 is exactly 1GB = outside */
-    /* use 0x20000000 = 512MiB still in first PD (0-1GB) */
-    virt = 0x20000000ULL;
-    if (page_map(virt, phys, PTE_PRESENT | PTE_WRITE) != 0) {
-        serial_puts("FAIL map\n");
+    u64 virt = 0x20000000ULL; /* 512 MiB inside initial identity-map coverage */
+    if (!phys || page_map(virt, phys, PTE_PRESENT | PTE_WRITE) != 0) {
+        serial_puts("FAIL map\\n");
+        if (phys) frame_free(phys);
         return;
     }
     volatile u64 *p = (volatile u64 *)(uintptr_t)virt;
     *p = 0xDEADBEEFCAFEBABEULL;
     u64 v = *p;
-    page_unmap(virt);
-    /* access after unmap should PF — tested separately */
-    if (v == 0xDEADBEEFCAFEBABEULL) {
-        serial_puts("OK\n");
-        serial_puts("VECTORD_X_PROOF_MAP_PASS\n");
+    u64 mapped = page_get_pte(virt);
+    int unmap_rc = page_unmap(virt);
+    u64 after_unmap = page_get_pte(virt);
+    if (v == 0xDEADBEEFCAFEBABEULL &&
+        (mapped & PTE_PRESENT) && unmap_rc == 0 &&
+        !(after_unmap & PTE_PRESENT)) {
+        serial_puts("OK\\n");
+        serial_puts("VECTORD_X_PROOF_MAP_PASS\\n");
     } else {
-        serial_puts("FAIL value\n");
+        serial_puts("FAIL translation/value/unmap\\n");
     }
     frame_free(phys);
 }
