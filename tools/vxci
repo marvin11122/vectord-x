@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# vxci — VECTORD X continuous integration (local + GitHub status)
+# Works without `workflow` OAuth scope. Posts commit statuses via repo API.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+OWNER="${VXCI_OWNER:-marvin11122}"
+REPO="${VXCI_REPO:-vectord-x}"
+CONTEXT="${VXCI_CONTEXT:-vectord-x/phase03}"
+OUT_DIR="${VXCI_OUT:-$ROOT/proof/ci}"
+mkdir -p "$OUT_DIR"
+
+ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+log() { echo "[vxci $(ts)] $*"; }
+
+SHA=$(git rev-parse HEAD 2>/dev/null || echo unknown)
+BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)
+LOG="$OUT_DIR/vxci-${SHA:0:7}.log"
+RESULT="$OUT_DIR/vxci-${SHA:0:7}.result.json"
+
+post_status() {
+  local state="$1" desc="$2" target="${3:-}"
+  if ! command -v gh >/dev/null 2>&1; then
+    log "gh not available — skip status post ($state)"
+    return 0
+  fi
+  if [[ "$SHA" == "unknown" ]]; then
+    return 0
+  fi
+  # Commit Status API needs only `repo` scope
+  local args=(
+    --method POST
+    "repos/${OWNER}/${REPO}/statuses/${SHA}"
+    -f state="$state"
+    -f context="$CONTEXT"
+    -f description="$desc"
+  )
+  if [[ -n "$target" ]]; then
+    args+=(-f target_url="$target")
+  fi
+  if gh api "${args[@]}" >"$OUT_DIR/status-${state}.json" 2>"$OUT_DIR/status-${state}.err"; then
+    log "GitHub status: $state — $desc"
+  else
+    log "status post failed (non-fatal): $(head -c 200 "$OUT_DIR/status-${state}.err" 2>/dev/null || true)"
+  fi
+}
+
+run_gate() {
+  log "start SHA=$SHA branch=$BRANCH"
+  post_status pending "Running make host-tests + phase03" || true
+
+  local rc=0
+  {
+    echo "=== vxci $(ts) SHA=$SHA branch=$BRANCH ==="
+    echo "=== host-tests ==="
+    make host-tests
+    echo "=== phase03 ==="
+    make phase03
+    echo "=== markers ==="
+    cat proof/phase01.result proof/phase02.result proof/phase03.result 2>/dev/null || true
+  } 2>&1 | tee "$LOG" || rc=$?
+
+  local phase
+  phase=$(cat proof/phase03.result 2>/dev/null || echo "PHASE03_PROOF=FAIL")
+
+  if [[ "$rc" -eq 0 && "$phase" == *PASS* ]]; then
+    python3 - <<PY
+import json
+json.dump({
+  "ok": True,
+  "sha": "$SHA",
+  "branch": "$BRANCH",
+  "phase03": open("proof/phase03.result").read().strip(),
+  "ts": "$(ts)",
+  "log": "$LOG",
+}, open("$RESULT","w"), indent=2)
+print("RESULT_OK")
+PY
+    post_status success "phase03 PASS + host-tests" "https://github.com/${OWNER}/${REPO}/commit/${SHA}"
+    log "ALL GREEN"
+    # also drop a lightweight gist summary if possible
+    if command -v gh >/dev/null; then
+      gh gist create "$LOG" --public -d "VECTORD X vxci $SHA phase03 PASS" \
+        >"$OUT_DIR/gist.url" 2>/dev/null || true
+    fi
+    return 0
+  fi
+
+  python3 - <<PY
+import json
+json.dump({
+  "ok": False,
+  "sha": "$SHA",
+  "branch": "$BRANCH",
+  "rc": $rc,
+  "phase03": """$phase""",
+  "ts": "$(ts)",
+  "log": "$LOG",
+}, open("$RESULT","w"), indent=2)
+print("RESULT_FAIL")
+PY
+  post_status failure "phase03 FAIL rc=$rc" "https://github.com/${OWNER}/${REPO}/commit/${SHA}"
+  log "FAILED rc=$rc"
+  tail -40 "$LOG" || true
+  return 1
+}
+
+install_hook() {
+  local hook="$ROOT/.git/hooks/pre-push"
+  mkdir -p "$ROOT/.git/hooks"
+  cat >"$hook" <<'HOOK'
+#!/usr/bin/env bash
+# VECTORD X pre-push: run vxci unless VXCI_SKIP=1
+set -euo pipefail
+ROOT="$(git rev-parse --show-toplevel)"
+if [[ "${VXCI_SKIP:-0}" == "1" ]]; then
+  echo "[vxci] skipped (VXCI_SKIP=1)"
+  exit 0
+fi
+exec "$ROOT/tools/vxci" run
+HOOK
+  chmod +x "$hook" "$ROOT/tools/vxci"
+  log "installed pre-push hook → $hook"
+}
+
+cmd="${1:-run}"
+case "$cmd" in
+  run) run_gate ;;
+  install-hook) install_hook ;;
+  status)
+    [[ -f "$RESULT" ]] && cat "$RESULT" || echo '{"ok":null,"msg":"no result yet"}'
+    ;;
+  *)
+    echo "usage: vxci run|install-hook|status"
+    exit 2
+    ;;
+esac

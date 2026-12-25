@@ -35,14 +35,21 @@ KERN_C := \
 	$(BUILD)/interrupt.o \
 	$(BUILD)/main.o
 
-.PHONY: all kernel iso disk host-tests phase01 phase02 phase03 proof clean help
+.PHONY: all kernel iso disk host-tests phase01 phase02 phase03 proof clean help ci ci-install
 
 all: kernel iso host-tests
 
 help:
 	@echo "VECTORD X targets:"
 	@echo "  make all|kernel|iso|disk|host-tests"
-	@echo "  make phase01|phase02|phase03|proof"
+	@echo "  make phase01|phase02|phase03|proof|ci|ci-install"
+
+# Local CI (no GitHub Actions workflow scope required)
+ci:
+	bash tools/vxci run
+
+ci-install:
+	bash tools/vxci install-hook
 
 kernel: $(BUILD)/vectord-x.elf
 iso: $(BUILD)/vectord-x.iso
