@@ -84,7 +84,7 @@ static void test_frames(void)
     u64 free_after_alloc = frames_free_count();
     if (!a || !b || a == b || free_before < 2 ||
         free_after_alloc != free_before - 2) {
-        serial_puts("FAIL alloc/count\\n");
+        serial_puts("FAIL alloc/count\n");
         return;
     }
     frame_free(a);
@@ -95,10 +95,10 @@ static void test_frames(void)
     u64 free_after_double = frames_free_count();
     if (free_after_free == free_before &&
         free_after_double == free_before) {
-        serial_puts("OK\\n");
-        serial_puts("VECTORD_X_PROOF_FRAMES_PASS\\n");
+        serial_puts("OK\n");
+        serial_puts("VECTORD_X_PROOF_FRAMES_PASS\n");
     } else {
-        serial_puts("FAIL free-count invariant\\n");
+        serial_puts("FAIL free-count invariant\n");
     }
 }
 
@@ -124,7 +124,7 @@ static void test_map_unmap(void)
     u64 phys = frame_alloc();
     u64 virt = 0x20000000ULL; /* 512 MiB inside initial identity-map coverage */
     if (!phys || page_map(virt, phys, PTE_PRESENT | PTE_WRITE) != 0) {
-        serial_puts("FAIL map\\n");
+        serial_puts("FAIL map\n");
         if (phys) frame_free(phys);
         return;
     }
@@ -137,10 +137,10 @@ static void test_map_unmap(void)
     if (v == 0xDEADBEEFCAFEBABEULL &&
         (mapped & PTE_PRESENT) && unmap_rc == 0 &&
         !(after_unmap & PTE_PRESENT)) {
-        serial_puts("OK\\n");
-        serial_puts("VECTORD_X_PROOF_MAP_PASS\\n");
+        serial_puts("OK\n");
+        serial_puts("VECTORD_X_PROOF_MAP_PASS\n");
     } else {
-        serial_puts("FAIL translation/value/unmap\\n");
+        serial_puts("FAIL translation/value/unmap\n");
     }
     frame_free(phys);
 }
