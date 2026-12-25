@@ -1,0 +1,26 @@
+#!/bin/sh
+set -e
+# VECTORD X × Debian Fusion boot entries
+echo "Adding VECTORD X Fusion menu..." >&2
+
+cat << 'EOF'
+submenu 'VECTORD X · Linux Fusion' --id vectord-x-fusion {
+    menuentry 'Debian GNU/Linux (Fusion Host — default world)' {
+        insmod gzio
+        insmod part_gpt
+        insmod ext2
+        search --no-floppy --fs-uuid --set=root c36e71a1-0c64-4fab-b552-aae0e46f5898
+        linux /boot/vmlinuz-6.12.122+deb13-amd64 root=UUID=c36e71a1-0c64-4fab-b552-aae0e46f5898 ro memmap=4M\$0x20000000 nokaslr quiet splash fusion_host=1
+        initrd /boot/initrd.img-6.12.122+deb13-amd64
+    }
+    menuentry 'VECTORD X Fusion Kernel 0.4 (standalone Multiboot2)' {
+        insmod multiboot2
+        multiboot2 /boot/vectord-x-fusion.elf
+    }
+    menuentry 'VECTORD X Fusion via QEMU under Linux (from shell)' {
+        linux /boot/vmlinuz-6.12.122+deb13-amd64 root=UUID=c36e71a1-0c64-4fab-b552-aae0e46f5898 ro memmap=4M\$0x20000000 nokaslr
+        initrd /boot/initrd.img-6.12.122+deb13-amd64
+        # After login: sudo /opt/vectord-fusion/qemu/run-fusion-guest.sh
+    }
+}
+EOF

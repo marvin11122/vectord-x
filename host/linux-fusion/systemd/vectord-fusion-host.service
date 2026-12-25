@@ -1,0 +1,22 @@
+[Unit]
+Description=VECTORD X × Debian Fusion Host (seal + VECOSHM servant)
+After=local-fs.target
+Before=vecos-fused.service vecos-fusion.service
+Wants=local-fs.target
+
+[Service]
+Type=simple
+ExecStartPre=/opt/vectord-fusion/bin/fusion-seal-write
+ExecStart=/opt/vectord-fusion/bin/fusion-hostd
+Restart=always
+RestartSec=3
+Nice=5
+MemoryMax=32M
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=vectord-fusion-host
+CapabilityBoundingSet=CAP_SYS_RAWIO CAP_SYS_ADMIN
+AmbientCapabilities=CAP_SYS_RAWIO CAP_SYS_ADMIN
+
+[Install]
+WantedBy=multi-user.target
