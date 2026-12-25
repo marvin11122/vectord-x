@@ -61,9 +61,9 @@ int paging_init(void)
 {
     serial_puts("[paging] building kernel page tables...\n");
     if (enable_nx())
-        serial_puts("[paging] EFER.NXE enabled (CPUID verified)\\n");
+        serial_puts("[paging] EFER.NXE enabled (CPUID verified)\n");
     else
-        serial_puts("[paging] NX unsupported; NX mappings disabled\\n");
+        serial_puts("[paging] NX unsupported; NX mappings disabled\n");
 
     /* CR0.WP: supervisor writes to RO pages fault (needed for perm tests) */
     u64 cr0;
