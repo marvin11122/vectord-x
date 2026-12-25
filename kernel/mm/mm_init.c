@@ -182,24 +182,37 @@ static void test_permissions(void)
 
 static void test_heap(void)
 {
-    serial_puts("[test] heap integrity... ");
+    serial_puts("[test] heap integrity/alignment... ");
     void *a = kmalloc(64);
     void *b = kmalloc(128);
     if (!a || !b) {
         serial_puts("FAIL alloc\n");
         return;
     }
+    if (((uintptr_t)a & 15ULL) || ((uintptr_t)b & 15ULL)) {
+        serial_puts("FAIL 16-byte alignment\n");
+        return;
+    }
     for (int i = 0; i < 64; i++)
         ((u8 *)a)[i] = (u8)i;
+    int data_ok = 1;
+    for (int i = 0; i < 64; i++) {
+        if (((u8 *)a)[i] != (u8)i) {
+            data_ok = 0;
+            break;
+        }
+    }
     kfree(a);
     kfree(b);
     int c = heap_check();
-    if (c == 0) {
+    if (c == 0 && data_ok && heap_used_bytes() == 0) {
         serial_puts("OK\n");
         serial_puts("VECTORD_X_PROOF_HEAP_PASS\n");
     } else {
         serial_puts("FAIL code=");
         serial_putdec((u64)(u32)(-c));
+        serial_puts(" used=");
+        serial_putdec(heap_used_bytes());
         serial_puts("\n");
     }
 }
