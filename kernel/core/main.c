@@ -1,19 +1,19 @@
 /*
- * VECTORD X — kernel core
- * RULE: Cognitive runtime must NEVER be required for boot/mm/irq/sched.
- * Phase 01: boot + serial + VGA
- * Phase 02: IDT/PIC/PIT
- * Phase 03: mmap + frames + paging CR3 + heap
+ * VECTORD X — Fusion Kernel
+ * Law: kernel_init — AI NOT required
+ *
+ * Phase 01 boot · 02 IRQ · 03 MM · 04 Fusion (sched + VECOSHM + tick)
  */
 #include "vectord/kernel.h"
 #include "vectord/evidence.h"
 #include "vectord/vecoshm.h"
 #include "vectord/arch.h"
 #include "vectord/mm.h"
+#include "vectord/sched.h"
+#include "vectord/fusion.h"
 
 static vectord_system_state_t g_state;
 
-__attribute__((weak)) void scheduler_init(void) {}
 __attribute__((weak)) void ipc_init(void) {}
 
 extern void vga_banner(void);
@@ -28,7 +28,7 @@ static void banner(void)
 {
     serial_puts("\n");
     serial_puts("+------------------------------------------+\n");
-    serial_puts("|  VECTORD X - Cognitive Systems Kernel    |\n");
+    serial_puts("|  VECTORD X - FUSION KERNEL               |\n");
     serial_puts("|  ");
     serial_puts(VECTORD_X_VERSION);
     serial_puts("  arch=");
@@ -45,12 +45,10 @@ static void print_state(void)
     serial_puthex(g_state.flags);
     serial_puts(" mem_free=");
     serial_putdec(g_state.free_memory);
-    serial_puts("/");
-    serial_putdec(g_state.total_memory);
-    serial_puts(" irq_timer=");
-    serial_putdec(irq_stats()->timer_ticks);
-    serial_puts(" evidence_seq=");
-    serial_putdec(evidence_sequence());
+    serial_puts(" fusion_cycles=");
+    serial_putdec(fusion_stats()->fusion_cycles);
+    serial_puts(" shm_pongs=");
+    serial_putdec(fusion_stats()->shm_pongs);
     serial_puts("\n");
 }
 
@@ -64,8 +62,8 @@ void kernel_init(void)
     vga_banner();
     serial_puts("[boot] serial ready\n");
     serial_puts("[boot] kernel_init - AI NOT required\n");
+    serial_puts("[boot] building FUSION KERNEL stack...\n");
 
-    /* Phase 03 memory stack (map/frames/paging/heap) */
     memory_init();
     g_state.flags |= VX_SYS_FLAG_MM;
     g_state.total_memory = phys_total_bytes();
@@ -75,7 +73,6 @@ void kernel_init(void)
     if (!p)
         panic("phys_alloc smoke failed");
     frame_free((u64)(uintptr_t)p);
-    g_state.free_memory = phys_free_bytes();
 
     g_state.phase = 1;
     serial_puts("[boot] PHASE 01 OK - boot+serial+mm foundation\n");
@@ -87,35 +84,52 @@ void kernel_init(void)
     serial_puts(" (\" VECOSHM\" LE)\n");
     vga_puts("  [mm] frames+paging+heap ready\n");
 
-    /* Phase 02 — interrupts (needed before PF-based mm tests) */
     interrupt_init();
     g_state.flags |= VX_SYS_FLAG_IRQ;
     irq_run_phase02_tests();
     g_state.phase = 2;
 
-    /* Phase 03 functional proofs (PF needs IDT) */
     mm_run_phase03_tests();
     g_state.phase = 3;
     g_state.free_memory = phys_free_bytes();
 
+    /* Phase 04 — Fusion Kernel */
+    scheduler_init();
+    g_state.flags |= VX_SYS_FLAG_SCHED;
+    fusion_init();
+    g_state.flags |= VX_SYS_FLAG_VECOSHM;
+    fusion_run_phase04_tests();
+    g_state.phase = 4;
+
     evidence_emit(VX_SUB_BOOT, VX_EV_READY, 0, VX_EV_FLAG_OK, g_state.phase, g_state.flags);
     print_state();
+    serial_puts("[boot] FUSION KERNEL ONLINE\n");
+    vga_puts("  [fusion] PHASE 04 ONLINE\n");
 }
 
 void kernel_run(void)
 {
-    u64 last_print = 0;
+    /* Heartbeat on timer; fusion continues via explicit ticks in loop */
+    u64 last = 0;
+    irq_enable();
     for (;;) {
         g_state.uptime_ticks = irq_stats()->timer_ticks;
+        /* background fusion quanta */
+        fusion_tick();
+
         u64 t = g_state.uptime_ticks;
-        if (t >= last_print + 50) {
-            last_print = t;
+        if (t >= last + 50) {
+            last = t;
             serial_puts("[hb] timer=");
             serial_putdec(t);
-            serial_puts(" frames_free=");
-            serial_putdec(frames_free_count());
-            serial_puts(" seq=");
-            serial_putdec(evidence_sequence());
+            serial_puts(" fusion=");
+            serial_putdec(fusion_stats()->fusion_cycles);
+            serial_puts(" pongs=");
+            serial_putdec(fusion_stats()->shm_pongs);
+            serial_puts(" clifford=");
+            serial_putdec(fusion_stats()->clifford_ops);
+            serial_puts(" tasks_sw=");
+            serial_putdec(sched_switches());
             serial_puts("\n");
         }
         __asm__ volatile ("hlt");

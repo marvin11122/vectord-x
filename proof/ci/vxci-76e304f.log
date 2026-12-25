@@ -1,0 +1,239 @@
+=== vxci 2026-12-25T21:17:04Z SHA=76e304febb2424d57c0869117edd2fdc1d692d46 branch=main ===
+=== host-tests ===
+gcc -O2 -Wall -Wextra -std=c11 -I/tmp/opencode/vectord-x/include -D_GNU_SOURCE -o /tmp/opencode/vectord-x/build/test_vecoshm tests/unit/test_vecoshm.c
+/tmp/opencode/vectord-x/build/test_clifford
+PASS: e1*e1 = 1
+PASS: e1*e2 = e12
+PASS: e2*e1 = -e12
+PASS: R90: e1 -> e2
+PASS: ||e1||=1
+PASS: e1 e2 e3 = e123
+ALL CLIFFORD TESTS PASSED
+/tmp/opencode/vectord-x/build/test_vecoshm
+PASS header fits page
+PASS zero header invalid
+PASS magic matches LE bytes of " VECOSHM"
+PASS magic_from_str matches
+PASS rejects historical VECOSM typo magic
+PASS valid header
+PASS ABI version 2
+PASS input_data size
+PASS output_data size
+ALL VECOSHM TESTS PASSED
+=== phase03 ===
+nasm -f elf64 kernel/arch/x86_64/isr.asm -o /tmp/opencode/vectord-x/build/isr.o
+gcc -ffreestanding -fno-stack-protector -fno-pic -fno-pie -mno-red-zone -mcmodel=small -m64 -O2 -Wall -Wextra -std=c11 -mno-mmx -mno-sse -mno-sse2 -mno-sse3 -mno-ssse3 -mno-sse4.1 -mno-sse4.2 -mgeneral-regs-only -nostdlib -nostdinc -I/tmp/opencode/vectord-x/include -DVECTORD_FREESTANDING -c kernel/mm/mmap.c -o /tmp/opencode/vectord-x/build/mmap.o
+gcc -ffreestanding -fno-stack-protector -fno-pic -fno-pie -mno-red-zone -mcmodel=small -m64 -O2 -Wall -Wextra -std=c11 -mno-mmx -mno-sse -mno-sse2 -mno-sse3 -mno-ssse3 -mno-sse4.1 -mno-sse4.2 -mgeneral-regs-only -nostdlib -nostdinc -I/tmp/opencode/vectord-x/include -DVECTORD_FREESTANDING -c kernel/mm/frames.c -o /tmp/opencode/vectord-x/build/frames.o
+gcc -ffreestanding -fno-stack-protector -fno-pic -fno-pie -mno-red-zone -mcmodel=small -m64 -O2 -Wall -Wextra -std=c11 -mno-mmx -mno-sse -mno-sse2 -mno-sse3 -mno-ssse3 -mno-sse4.1 -mno-sse4.2 -mgeneral-regs-only -nostdlib -nostdinc -I/tmp/opencode/vectord-x/include -DVECTORD_FREESTANDING -c kernel/mm/heap.c -o /tmp/opencode/vectord-x/build/heap.o
+gcc -ffreestanding -fno-stack-protector -fno-pic -fno-pie -mno-red-zone -mcmodel=small -m64 -O2 -Wall -Wextra -std=c11 -mno-mmx -mno-sse -mno-sse2 -mno-sse3 -mno-ssse3 -mno-sse4.1 -mno-sse4.2 -mgeneral-regs-only -nostdlib -nostdinc -I/tmp/opencode/vectord-x/include -DVECTORD_FREESTANDING -c kernel/mm/mm_init.c -o /tmp/opencode/vectord-x/build/mm_init.o
+gcc -ffreestanding -fno-stack-protector -fno-pic -fno-pie -mno-red-zone -mcmodel=small -m64 -O2 -Wall -Wextra -std=c11 -mno-mmx -mno-sse -mno-sse2 -mno-sse3 -mno-ssse3 -mno-sse4.1 -mno-sse4.2 -mgeneral-regs-only -nostdlib -nostdinc -I/tmp/opencode/vectord-x/include -DVECTORD_FREESTANDING -c kernel/core/main.c -o /tmp/opencode/vectord-x/build/main.o
+ld -nostdlib -static -z max-page-size=0x1000 -T /tmp/opencode/vectord-x/boot/linker.ld -o /tmp/opencode/vectord-x/build/vectord-x.elf /tmp/opencode/vectord-x/build/multiboot2.o /tmp/opencode/vectord-x/build/entry.o /tmp/opencode/vectord-x/build/isr.o /tmp/opencode/vectord-x/build/serial.o /tmp/opencode/vectord-x/build/panic.o /tmp/opencode/vectord-x/build/evidence.o /tmp/opencode/vectord-x/build/mmap.o /tmp/opencode/vectord-x/build/frames.o /tmp/opencode/vectord-x/build/paging.o /tmp/opencode/vectord-x/build/heap.o /tmp/opencode/vectord-x/build/mm_init.o /tmp/opencode/vectord-x/build/vga_text.o /tmp/opencode/vectord-x/build/gdt.o /tmp/opencode/vectord-x/build/idt.o /tmp/opencode/vectord-x/build/pic.o /tmp/opencode/vectord-x/build/pit.o /tmp/opencode/vectord-x/build/isr_dispatch.o /tmp/opencode/vectord-x/build/interrupt.o /tmp/opencode/vectord-x/build/main.o
+kernel -> /tmp/opencode/vectord-x/build/vectord-x.elf
+/tmp/opencode/vectord-x/build/vectord-x.elf: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, not stripped
+rm -rf /tmp/opencode/vectord-x/build/iso
+mkdir -p /tmp/opencode/vectord-x/build/iso/boot/grub
+cp /tmp/opencode/vectord-x/build/vectord-x.elf /tmp/opencode/vectord-x/build/iso/boot/vectord-x.elf
+cp boot/grub.cfg /tmp/opencode/vectord-x/build/iso/boot/grub/grub.cfg
+grub-mkrescue -o /tmp/opencode/vectord-x/build/vectord-x.iso /tmp/opencode/vectord-x/build/iso 2>&1 | tail -3
+Written to medium : 10928 sectors at LBA 0
+Writing to 'stdio:/tmp/opencode/vectord-x/build/vectord-x.iso' completed successfully.
+
+-rw-rw-r-- 1 root root 22M 25. Dez 22:17 /tmp/opencode/vectord-x/build/vectord-x.iso
+bash scripts/qemu_phase03_proof.sh
+c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+
+
+iPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+0EFC6F60+0EF06F60 CA00
+Press Ctrl-B to configure iPXE (PCI 00:03.0)...                                                                               
+
+
+Booting from DVD/CD...
+[0;30;47mWelcome to GRUB!
+
+[01;01H[0m[2J  Booting `VECTORD X Phas[01;25H[01;26He 03'
+
+
++------------------------------------------+
+|  VECTORD X - Cognitive Systems Kernel    |
+|  0.3.0-phase03  arch=x86_64           |
++------------------------------------------+
+[boot] serial ready
+[boot] kernel_init - AI NOT required
+[mm] === Phase 03 memory management ===
+[mmap] regions=7 usable=255 MiB (fail-closed OK)
+  [0] 0x0000000000000000+0x000000000009FC00 type=1
+  [1] 0x000000000009FC00+0x0000000000000400 type=2
+  [2] 0x00000000000F0000+0x0000000000010000 type=2
+  [3] 0x0000000000100000+0x000000000FEE0000 type=1
+  [4] 0x000000000FFE0000+0x0000000000020000 type=2
+  [5] 0x00000000FFFC0000+0x0000000000040000 type=2
+  [6] 0x000000FD00000000+0x0000000300000000 type=2
+[frames] total=65504 free=64976 reserved=788 (fail-closed)
+[paging] building kernel page tables...
+[paging] EFER.NXE enabled (CPUID verified)
+[paging] CR0.WP enabled
+[paging] CR3 migration 0x0000000000210000 ... OK
+[paging] post-CR3 serial OK (kernel still mapped)
+[heap] VA=0x0000000010000000 pages=64
+[mm] Phase 03 subsystems up (map+frames+paging+heap)
+[boot] PHASE 01 OK - boot+serial+mm foundation
+VECTORD_X_PROOF_PHASE01_PASS
+[boot] VECOSHM contract version=2 magic=0x4D48534F43455620 (" VECOSHM" LE)
+[irq] === Phase 02 interrupt foundation ===
+[irq] step gdt
+[gdt] using boot long-mode GDT (CS=0x08 DS=0x10)
+[irq] step idt
+[idt] enter
+[idt] set exceptions
+[idt] set irqs
+[idt] lidt base=0x0000000000111F40
+[idt] 256-entry IDT loaded (exc 0-31, IRQ 32-47)
+[irq] step pic
+[pic] 8259 remapped to 0x20-0x2F, IRQ0 unmasked
+[irq] step pit
+[pit] channel0 hz=100 divisor=11931
+[irq] GDT+IDT+PIC+PIT ready (IF off until tests)
+
+[irq] --- Phase 02 functional tests ---
+[test] INT3 breakpoint... OK
+VECTORD_X_PROOF_INT3_PASS
+[test] #UD invalid opcode (ud2)... OK
+VECTORD_X_PROOF_UD_PASS
+[test] #PF page fault @0x80000000... OK cr2=0x0000000080000000
+VECTORD_X_PROOF_PF_PASS
+[test] PIT timer IRQs (need >=5)... OK ticks=5 eoi=5
+VECTORD_X_PROOF_TIMER_PASS
+[irq] stats: int3=1 ud=1 pf=1 timer=5 eoi=5
+[boot] PHASE 02 OK - interrupts foundation
+VECTORD_X_PROOF_PHASE02_PASS
+
+[mm] --- Phase 03 functional tests ---
+[test] memory map... OK regions=7
+VECTORD_X_PROOF_MMAP_PASS
+[test] frame alloc/free... [frames] double-free 0x0000000000255000
+OK
+VECTORD_X_PROOF_FRAMES_PASS
+[test] reserved/unavailable frames... [frames] REFUSE free non-available/reserved 0x0000000000001000
+[frames] REFUSE free non-available/reserved 0x00000000000F0000
+OK
+VECTORD_X_PROOF_RESERVED_PASS
+[test] map/unmap... OK
+VECTORD_X_PROOF_MAP_PASS
+[test] permissions RO write->PF... OK
+VECTORD_X_PROOF_PERM_PASS
+[test] heap integrity/alignment... OK
+VECTORD_X_PROOF_HEAP_PASS
+[test] guard page... OK cr2=0x0000000022000000 err=0x0000000000000000
+VECTORD_X_PROOF_GUARD_PASS
+VECTORD_X_PROOF_CR2_PASS
+[mm] frames_free=64905 cr3=0x0000000000210000 nx=1
+[boot] PHASE 03 OK - memory management
+VECTORD_X_PROOF_PHASE03_PASS
+[state] phase=3 flags=0x0000000000000007 mem_free=265850880/268304384 irq_timer=5 evidence_seq=97
+[boot] multiboot magic=0x0000000036D76289
+[hb] timer=50 frames_free=64905 seq=142
+[hb] timer=100 frames_free=64905 seq=192
+[hb] timer=150 frames_free=64905 seq=242
+[hb] timer=200 frames_free=64905 seq=292
+[hb] timer=250 frames_free=64905 seq=342
+[hb] timer=300 frames_free=64905 seq=392
+[hb] timer=350 frames_free=64905 seq=442
+[hb] timer=400 frames_free=64905 seq=492
+[hb] timer=450 frames_free=64905 seq=542
+[hb] timer=500 frames_free=64905 seq=592
+[hb] timer=550 frames_free=64905 seq=642
+[hb] timer=600 frames_free=64905 seq=692
+[hb] timer=650 frames_free=64905 seq=742
+[hb] timer=700 frames_free=64905 seq=792
+[hb] timer=750 frames_free=64905 seq=842
+[hb] timer=800 frames_free=64905 seq=892
+[hb] timer=850 frames_free=64905 seq=942
+[hb] timer=900 frames_free=64905 seq=992
+[hb] timer=950 frames_free=64905 seq=1042
+[hb] timer=1000 frames_free=64905 seq=1092
+[hb] timer=1050 frames_free=64905 seq=1142
+[hb] timer=1100 frames_free=64905 seq=1192
+[hb] timer=1150 frames_free=64905 seq=1242
+[hb] timer=1200 frames_free=64905 seq=1292
+[hb] timer=1250 frames_free=64905 seq=1342
+[hb] timer=1300 frames_free=64905 seq=1392
+[hb] timer=1350 frames_free=64905 seq=1442
+[hb] timer=1400 frames_free=64905 seq=1492
+[hb] timer=1450 frames_free=64905 seq=1542
+[hb] timer=1500 frames_free=64905 seq=1592
+[hb] timer=1550 frames_free=64905 seq=1642
+[hb] timer=1600 frames_free=64905 seq=1692
+[hb] timer=1650 frames_free=64905 seq=1742
+[hb] timer=1700 frames_free=64905 seq=1792
+[hb] timer=1750 frames_free=64905 seq=1842
+[hb] timer=1800 frames_free=64905 seq=1892
+[hb] timer=1850 frames_free=64905 seq=1942
+[hb] timer=1900 frames_free=64905 seq=1992
+[hb] timer=1950 frames_free=64905 seq=2042
+[hb] timer=2000 frames_free=64905 seq=2092
+[hb] timer=2050 frames_free=64905 seq=2142
+[hb] timer=2100 frames_free=64905 seq=2192
+[hb] timer=2150 frames_free=64905 seq=2242
+[hb] timer=2200 frames_free=64905 seq=2292
+[hb] timer=2250 frames_free=64905 seq=2342
+[hb] timer=2300 frames_free=64905 seq=2392
+[hb] timer=2350 frames_free=64905 seq=2442
+qemu-system-x86_64: terminating on signal 15 from pid 1841874 (timeout)
+==== PHASE 03 FUNCTIONAL PROOF ====
+  PASS  BUILD runtime boot
+  PASS  IRQ foundation still
+  PASS  memory map
+  PASS  frame alloc/free
+  PASS  reserved frames
+  PASS  map/unmap
+  PASS  permissions
+  PASS  heap integrity
+  PASS  guard page
+  PASS  CR2 diagnostics
+  PASS  CR3 migration live
+  PASS  runtime heartbeat
+  PASS  PHASE03 complete
+---- score 13 passed, 0 failed ----
+PHASE03_PROOF=PASS
+[mmap] regions=7 usable=255 MiB (fail-closed OK)
+[frames] total=65504 free=64976 reserved=788 (fail-closed)
+[paging] building kernel page tables...
+[paging] EFER.NXE enabled (CPUID verified)
+[paging] CR0.WP enabled
+[paging] CR3 migration 0x0000000000210000 ... OK
+[paging] post-CR3 serial OK (kernel still mapped)
+[heap] VA=0x0000000010000000 pages=64
+[boot] PHASE 01 OK - boot+serial+mm foundation
+VECTORD_X_PROOF_PHASE01_PASS
+[test] INT3 breakpoint... OK
+VECTORD_X_PROOF_INT3_PASS
+[test] #UD invalid opcode (ud2)... OK
+VECTORD_X_PROOF_UD_PASS
+[test] #PF page fault @0x80000000... OK cr2=0x0000000080000000
+VECTORD_X_PROOF_PF_PASS
+[test] PIT timer IRQs (need >=5)... OK ticks=5 eoi=5
+VECTORD_X_PROOF_TIMER_PASS
+[boot] PHASE 02 OK - interrupts foundation
+VECTORD_X_PROOF_PHASE02_PASS
+[test] memory map... OK regions=7
+VECTORD_X_PROOF_MMAP_PASS
+[test] frame alloc/free... [frames] double-free 0x0000000000255000
+VECTORD_X_PROOF_FRAMES_PASS
+[test] reserved/unavailable frames... [frames] REFUSE free non-available/reserved 0x0000000000001000
+[frames] REFUSE free non-available/reserved 0x00000000000F0000
+VECTORD_X_PROOF_RESERVED_PASS
+[test] map/unmap... OK
+VECTORD_X_PROOF_MAP_PASS
+[test] permissions RO write->PF... OK
+VECTORD_X_PROOF_PERM_PASS
+[test] heap integrity/alignment... OK
+VECTORD_X_PROOF_HEAP_PASS
+[test] guard page... OK cr2=0x0000000022000000 err=0x0000000000000000
+VECTORD_X_PROOF_GUARD_PASS
+VECTORD_X_PROOF_CR2_PASS
+[boot] PHASE 03 OK - memory management
+VECTORD_X_PROOF_PHASE03_PASS
+=== markers ===
+PHASE01_PROOF=PASS
+PHASE02_PROOF=PASS
+PHASE03_PROOF=PASS

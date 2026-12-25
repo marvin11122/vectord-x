@@ -119,6 +119,8 @@ static void handle_irq(interrupt_frame_t *f)
     if (irq == 0) {
         stats.timer_ticks++;
         evidence_emit(VX_SUB_IRQ, VX_EV_IRQ, 0, VX_EV_FLAG_OK, stats.timer_ticks, 0);
+        extern void sched_irq_hook(void);
+        sched_irq_hook();
     }
 
     pic_eoi(irq);
