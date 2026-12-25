@@ -5,22 +5,7 @@
 #include "vectord/types.h"
 #include "vectord/version.h"
 
-/* ── Task ─────────────────────────────────────────────────────────── */
-#define VX_TASK_MAX           64
-#define VX_TASK_STATE_FREE    0
-#define VX_TASK_STATE_READY   1
-#define VX_TASK_STATE_RUNNING 2
-#define VX_TASK_STATE_BLOCKED 3
-#define VX_TASK_STATE_DEAD    4
-
-typedef struct {
-    u64 id;
-    u64 instruction_pointer;
-    u64 stack_pointer;
-    u32 priority;
-    u32 state;
-    u64 cpu_time;
-} vectord_task_t;
+/* Task types live in sched.h (Phase 04) */
 
 /* ── System state ─────────────────────────────────────────────────── */
 typedef struct {

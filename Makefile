@@ -16,7 +16,7 @@ CFLAGS_KERN := -ffreestanding -fno-stack-protector -fno-pic -fno-pie \
 	-nostdlib -nostdinc -I$(INC) -DVECTORD_FREESTANDING
 LDFLAGS_KERN := -nostdlib -static -z max-page-size=0x1000 -T $(ROOT)/boot/linker.ld
 
-KERN_ASM := $(BUILD)/multiboot2.o $(BUILD)/entry.o $(BUILD)/isr.o
+KERN_ASM := $(BUILD)/multiboot2.o $(BUILD)/entry.o $(BUILD)/isr.o $(BUILD)/switch.o
 KERN_C := \
 	$(BUILD)/serial.o \
 	$(BUILD)/panic.o \
@@ -33,9 +33,12 @@ KERN_C := \
 	$(BUILD)/pit.o \
 	$(BUILD)/isr_dispatch.o \
 	$(BUILD)/interrupt.o \
+	$(BUILD)/sched.o \
+	$(BUILD)/vecoshm_guest.o \
+	$(BUILD)/fusion.o \
 	$(BUILD)/main.o
 
-.PHONY: all kernel iso disk host-tests phase01 phase02 phase03 proof clean help ci ci-install
+.PHONY: all kernel iso disk host-tests phase01 phase02 phase03 phase04 proof clean help ci ci-install
 
 all: kernel iso host-tests
 
@@ -63,6 +66,8 @@ $(BUILD)/multiboot2.o: boot/multiboot2.asm | $(BUILD)
 $(BUILD)/entry.o: boot/entry.asm | $(BUILD)
 	$(NASM) -f elf64 $< -o $@
 $(BUILD)/isr.o: kernel/arch/x86_64/isr.asm | $(BUILD)
+	$(NASM) -f elf64 $< -o $@
+$(BUILD)/switch.o: kernel/scheduler/switch.asm | $(BUILD)
 	$(NASM) -f elf64 $< -o $@
 
 $(BUILD)/serial.o: kernel/core/serial.c
@@ -94,6 +99,12 @@ $(BUILD)/pit.o: kernel/arch/x86_64/pit.c
 $(BUILD)/isr_dispatch.o: kernel/arch/x86_64/isr_dispatch.c
 	$(CC_KERN) $(CFLAGS_KERN) -c $< -o $@
 $(BUILD)/interrupt.o: kernel/arch/x86_64/interrupt.c
+	$(CC_KERN) $(CFLAGS_KERN) -c $< -o $@
+$(BUILD)/sched.o: kernel/scheduler/sched.c
+	$(CC_KERN) $(CFLAGS_KERN) -c $< -o $@
+$(BUILD)/vecoshm_guest.o: kernel/services/vecoshm/guest.c
+	$(CC_KERN) $(CFLAGS_KERN) -c $< -o $@
+$(BUILD)/fusion.o: kernel/fusion/fusion.c
 	$(CC_KERN) $(CFLAGS_KERN) -c $< -o $@
 $(BUILD)/main.o: kernel/core/main.c
 	$(CC_KERN) $(CFLAGS_KERN) -c $< -o $@
@@ -133,12 +144,15 @@ phase02: iso
 	bash scripts/qemu_phase02_proof.sh
 phase03: iso
 	bash scripts/qemu_phase03_proof.sh
+phase04: iso
+	bash scripts/qemu_phase04_proof.sh
 
-proof: host-tests phase03
+proof: host-tests phase04
 	@echo "==== VECTORD X PROOF SUMMARY ===="
 	@cat proof/phase01.result 2>/dev/null || true
 	@cat proof/phase02.result 2>/dev/null || true
-	@cat proof/phase03.result
+	@cat proof/phase03.result 2>/dev/null || true
+	@cat proof/phase04.result
 	@echo "HOST_CLIFFORD=PASS"
 	@echo "HOST_VECOSHM=PASS"
 

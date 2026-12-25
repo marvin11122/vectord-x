@@ -20,7 +20,7 @@ Built for **AETHERION-class** hardware (x86_64, SSE4.2, optional GPU later), dev
 | **01** | Boot foundation | **PASS** — Multiboot2, serial, VGA |
 | **02** | Interrupt foundation | **PASS** — IDT, INT3, #UD, #PF, PIT/EOI |
 | **03** | Memory management | **PASS** — mmap, frames, CR3, heap, perms, guard |
-| 04 | Scheduler | planned |
+| **04** | Fusion kernel | **PASS** — sched, VECOSHM guest, clifford tick |
 | 05 | IPC | planned |
 | 06 | VECOSHM host↔guest | planned |
 | 07–10 | Cognitive runtime | planned (Clifford host lib already present) |
@@ -45,7 +45,7 @@ git clone https://github.com/marvin11122/vectord-x.git
 cd vectord-x
 
 make all          # kernel ELF + ISO + host tests
-make phase03      # full gate through Phase 03 (recommended)
+make phase04      # full gate through Fusion Kernel (recommended)
 make ci           # local CI + GitHub commit status (no Actions scope needed)
 
 # individual gates
