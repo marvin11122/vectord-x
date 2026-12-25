@@ -15,12 +15,14 @@ timeout 25s qemu-system-x86_64 \
   -cdrom "$ISO" -boot d -m 256M \
   -nographic -serial mon:stdio -no-reboot -display none \
   2>&1 | tee "$LOG"
+qemu_rc=${PIPESTATUS[0]}
 set -e
 
 pass=0; fail=0
+# Fixed-string match: patterns like "[hb] timer=" must NOT be BRE char-classes
 check() {
   local n="$1" p="$2"
-  if grep -q "$p" "$LOG"; then echo "  PASS  $n"; pass=$((pass+1))
+  if grep -Fq "$p" "$LOG"; then echo "  PASS  $n"; pass=$((pass+1))
   else echo "  FAIL  $n ($p)"; fail=$((fail+1)); fi
 }
 
@@ -36,10 +38,19 @@ check "heap integrity"           "VECTORD_X_PROOF_HEAP_PASS"
 check "guard page"               "VECTORD_X_PROOF_GUARD_PASS"
 check "CR2 diagnostics"          "VECTORD_X_PROOF_CR2_PASS"
 check "CR3 migration live"       "post-CR3 serial OK"
+check "runtime heartbeat"        "[hb] timer="
 check "PHASE03 complete"         "VECTORD_X_PROOF_PHASE03_PASS"
 
+if grep -q 'VECTORD_X_PROOF_.*_FAIL' "$LOG"; then
+  echo "  FAIL  explicit kernel proof failure marker"
+  fail=$((fail+1))
+fi
 if grep -qiE 'triple fault|\*\*\* VECTORD X PANIC' "$LOG"; then
   echo "  FAIL  panic/triple-fault"
+  fail=$((fail+1))
+fi
+if [[ "$qemu_rc" -ne 0 && "$qemu_rc" -ne 124 ]]; then
+  echo "  FAIL  QEMU exit status=$qemu_rc"
   fail=$((fail+1))
 fi
 

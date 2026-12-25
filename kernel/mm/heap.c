@@ -7,12 +7,15 @@
 #define HEAP_PAGES   64
 #define HEAP_VIRT    0x10000000ULL  /* 256 MiB VA — identity also covers it */
 
-typedef struct heap_block {
+typedef struct __attribute__((aligned(16))) heap_block {
     u32 magic;
     u32 used;
     u64 size;
     struct heap_block *next;
 } heap_block_t;
+
+/* The aligned type is padded to 32 bytes, keeping (block + 1) 16-byte aligned. */
+_Static_assert(sizeof(heap_block_t) % HEAP_ALIGN == 0, "heap header alignment");
 
 static heap_block_t *heap_head;
 static u64 heap_used;
@@ -54,6 +57,8 @@ void heap_init(void)
 
 static u64 align_up(u64 v, u64 a)
 {
+    if (a == 0 || v > (~0ULL - (a - 1)))
+        return 0;
     return (v + a - 1) & ~(a - 1);
 }
 
@@ -62,6 +67,8 @@ void *kmalloc(u64 size)
     if (!heap_ready || size == 0)
         return NULL;
     size = align_up(size, HEAP_ALIGN);
+    if (size == 0)
+        return NULL;
 
     for (heap_block_t *b = heap_head; b; b = b->next) {
         if (b->magic != HEAP_MAGIC)

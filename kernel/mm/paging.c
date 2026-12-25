@@ -31,20 +31,39 @@ static u64 *alloc_table(void)
     return t;
 }
 
-static void enable_nx(void)
+static int cpu_has_nx(void)
 {
+    u32 a, b, c, d;
+    a = 0x80000000u;
+    __asm__ volatile ("cpuid" : "+a"(a), "=b"(b), "=c"(c), "=d"(d));
+    if (a < 0x80000001u)
+        return 0;
+    a = 0x80000001u;
+    __asm__ volatile ("cpuid" : "+a"(a), "=b"(b), "=c"(c), "=d"(d));
+    return (d & (1u << 20)) != 0;
+}
+
+static int enable_nx(void)
+{
+    if (!cpu_has_nx())
+        return 0;
+
     u32 a, d;
     __asm__ volatile ("rdmsr" : "=a"(a), "=d"(d) : "c"(0xC0000080));
     /* EFER.NXE bit 11 */
     a |= (1u << 11);
     __asm__ volatile ("wrmsr" : : "c"(0xC0000080), "a"(a), "d"(d));
     nx_enabled = 1;
+    return 1;
 }
 
 int paging_init(void)
 {
     serial_puts("[paging] building kernel page tables...\n");
-    enable_nx();
+    if (enable_nx())
+        serial_puts("[paging] EFER.NXE enabled (CPUID verified)\n");
+    else
+        serial_puts("[paging] NX unsupported; NX mappings disabled\n");
 
     /* CR0.WP: supervisor writes to RO pages fault (needed for perm tests) */
     u64 cr0;
@@ -150,6 +169,8 @@ int page_map(u64 virt, u64 phys, u64 flags)
     u64 *pte = walk_create(virt, 1);
     if (!pte)
         return -1;
+    if (!nx_enabled)
+        flags &= ~PTE_NX;
     *pte = (phys & ~PAGE_MASK) | (flags & (PTE_PRESENT | PTE_WRITE | PTE_USER | PTE_NX | PTE_PWT | PTE_PCD));
     if (!(flags & PTE_PRESENT))
         *pte |= PTE_PRESENT;
