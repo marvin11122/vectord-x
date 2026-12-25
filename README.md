@@ -46,6 +46,7 @@ cd vectord-x
 
 make all          # kernel ELF + ISO + host tests
 make phase03      # full gate through Phase 03 (recommended)
+make ci           # local CI + GitHub commit status (no Actions scope needed)
 
 # individual gates
 make phase01
