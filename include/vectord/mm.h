@@ -81,8 +81,9 @@ int   heap_check(void);           /* integrity; 0=ok */
 
 /* Stats */
 const mm_stats_t *mm_stats(void);
+int  mm_phys_available(u64 phys); /* 1 if entirely inside AVAILABLE mmap */
 u64 phys_free_bytes(void);
 u64 phys_total_bytes(void);
-void *phys_alloc(u64 size, u64 align); /* legacy bump on frames */
+void *phys_alloc(u64 size, u64 align); /* frame-backed; align honored within policy */
 
 #endif

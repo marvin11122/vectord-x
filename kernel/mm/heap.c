@@ -75,7 +75,11 @@ void *kmalloc(u64 size)
             return NULL;
         if (b->used || b->size < size)
             continue;
-        if (b->size >= size + sizeof(heap_block_t) + HEAP_ALIGN) {
+        if (b->size >= size + sizeof(heap_block_t) + HEAP_ALIGN &&
+            size <= b->size - sizeof(heap_block_t) - HEAP_ALIGN) {
+            u64 need = size + sizeof(heap_block_t);
+            if (need < size)
+                continue; /* overflow */
             heap_block_t *n = (heap_block_t *)((u8 *)b + sizeof(heap_block_t) + size);
             n->magic = HEAP_MAGIC;
             n->used = 0;

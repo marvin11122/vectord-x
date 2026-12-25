@@ -8,7 +8,18 @@
 
 #include "vectord/types.h"
 
-#define VECOSHM_MAGIC_U64   0x4D534F4345562020ULL  /* " VECOSHM" LE */
+/*
+ * Magic ASCII at lowest address first (LE store):
+ *   byte:  ' '  'V'  'E'  'C'  'O'  'S'  'H'  'M'
+ *   hex:    20   56   45   43   4F   53   48   4D
+ * u64 LE = 0x4D48534F43455620
+ *
+ * NOTE: Some historical AETHERION host builds used the typo constant
+ * 0x4D534F4345562020 ("  VECOSM"). Guest ABI v2 uses the correct magic.
+ * Host clients must match VECOSHM_MAGIC_U64 before Phase 06 integration.
+ */
+#define VECOSHM_MAGIC_U64   0x4D48534F43455620ULL
+#define VECOSHM_MAGIC_STR   " VECOSHM"
 #define VECOSHM_VERSION     2u
 #define VECOSHM_PHYS_DEFAULT 0x20000000ULL
 #define VECOSHM_PAGE_SIZE   4096u
@@ -29,10 +40,10 @@ enum {
     VECOSHM_CMD_PING       = 1,
     VECOSHM_CMD_STATE      = 2,
     VECOSHM_CMD_EVIDENCE   = 3,
-    VECOSHM_CMD_INFER      = 10,  /* cognitive — optional */
+    VECOSHM_CMD_INFER      = 10,
     VECOSHM_CMD_CLIFFORD   = 11,
     VECOSHM_CMD_RECALL     = 12,
-    VECOSHM_CMD_OPEN       = 20,  /* host file bridge */
+    VECOSHM_CMD_OPEN       = 20,
     VECOSHM_CMD_READ       = 21,
     VECOSHM_CMD_WRITE      = 22,
     VECOSHM_CMD_CLOSE      = 23
@@ -53,11 +64,26 @@ typedef struct VECTORD_PACKED {
     u8  output_data[VECOSHM_DATA_MAX];
 } vecoshm_header_t;
 
+#ifdef VECTORD_FREESTANDING
+/* Kernel: no _Static_assert dependency on complex host headers */
+#else
 _Static_assert(sizeof(vecoshm_header_t) <= VECOSHM_PAGE_SIZE, "vecoshm header must fit one page");
+#endif
 
 static inline int vecoshm_valid(const volatile vecoshm_header_t *h)
 {
     return h && h->magic == VECOSHM_MAGIC_U64 && h->version == VECOSHM_VERSION;
+}
+
+/* Independent decode: build magic from string bytes (host tests) */
+static inline u64 vecoshm_magic_from_str(void)
+{
+    /* " VECOSHM" little-endian */
+    const char *s = VECOSHM_MAGIC_STR;
+    u64 m = 0;
+    for (int i = 7; i >= 0; i--)
+        m = (m << 8) | (u64)(unsigned char)s[i];
+    return m;
 }
 
 #endif

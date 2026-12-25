@@ -1,0 +1,36 @@
+name: VECTORD X QEMU Proof
+
+on:
+  push:
+    branches: [main, fix/**, feat/**, phase**]
+  pull_request:
+    branches: [main]
+
+jobs:
+  phase03:
+    name: make phase03
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install deps
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            build-essential nasm qemu-system-x86 grub-pc-bin grub-common \
+            xorriso mtools
+
+      - name: Host unit tests
+        run: make host-tests
+
+      - name: Phase 03 full gate
+        run: make phase03
+
+      - name: Upload serial log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase03-serial
+          path: proof/qemu-phase03-serial.log
+          if-no-files-found: ignore

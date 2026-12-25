@@ -17,3 +17,11 @@ MMAP FRAMES RESERVED MAP PERM HEAP GUARD CR2 + PHASE03_PASS
 ## Bugs fixed
 1. Supervisor RO ignored without CR0.WP
 2. page_unmap on 2MiB PSE needed split first
+
+## P1 audit follow-up (post-hardening)
+
+- Fail-closed mmap (no synthetic 128MiB)
+- frame_free refuses non-AVAILABLE + kernel reserved
+- ISR SysV stack align (16-byte slot, not push-after-and)
+- VECOSHM magic = LE `" VECOSHM"` (`0x4D48534F43455620`) + independent host tests
+- CI workflow: `.github/workflows/qemu-proof.yml`
